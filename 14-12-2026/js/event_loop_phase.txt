@@ -1,0 +1,5 @@
+timer => settimeout setinterval
+poll => i/o callbacks
+check => setImmediate
+close => socket.close
+
