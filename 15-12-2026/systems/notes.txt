@@ -1,0 +1,4 @@
+// Offset Pagination vs Keyset (Cursor) Pagination
+
+Why Microservices Use gRPC Instead of REST
+https://www.youtube.com/watch?v=cmeTJ5LEwF8

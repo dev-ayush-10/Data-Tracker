@@ -1,0 +1,37 @@
+## **URL Shortener Architecture – 10 Points**
+
+1\. **Frontend:** React/Vite application is built and hosted on AWS S3 + CloudFront.
+
+2\. **Create URL:** User enters a long URL in the frontend.
+
+3\. **API request:** React sends a `POST /api/urls` request to your Node.js backend (`api.short.ly`).
+
+4\. **Generate code:** Backend generates a unique short code, e.g. `abc123`.
+
+5\. **Database:** Store the mapping: `abc123 → https://youtube.com/...`.
+
+6\. **Return URL:** Backend returns `https://short.ly/abc123` to the frontend.
+
+7\. **Browser request:** When someone opens that short URL, the browser directly sends a `GET /abc123` request to your backend. React is not involved.
+
+8\. **DNS resolution:** Route 53 resolves `short.ly` to your backend infrastructure. DNS resolves the domain, not the URL path.
+
+9\. **Redirect:** Backend looks up `abc123` in the database and responds with HTTP `302` and a `Location` header containing the original URL.
+
+10\. **Browser navigation:** Browser automatically follows the redirect and opens the original website.
+
+### **AWS Architecture**
+
+| Component       | Responsibility     |
+| --------------- | ------------------ |
+| S3 + CloudFront | Frontend hosting   |
+| Route 53        | Domain resolution  |
+| EC2 + Express   | Backend            |
+| MongoDB         | URL mappings       |
+| ACM             | HTTPS certificates |
+
+**Remember this distinction:**
+
+- Creating a short URL → Frontend calls backend API.
+- Opening a short URL → Browser directly calls backend.
+- S3 only hosts your frontend; it doesn't execute your Node.js code.
