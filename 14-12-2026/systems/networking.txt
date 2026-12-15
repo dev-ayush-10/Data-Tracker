@@ -1,1 +1,60 @@
 https://www.youtube.com/watch?v=ejzVUectnc4
+
+
+I've added the YouTube video **"give me 22 minutes, you'll never struggle with networking again"** by Paolo Reyes to your notebook sources.
+
+Here is a summary of the video's explanation of computer networking, broken down from the ground up across **4 core layers**:
+
+---
+
+### **Layer 1: The Physical Layer**
+* **Purpose**: Converts raw binary data (0s and 1s / bits) into physical signals that travel between devices.
+* **Mediums**:
+  * **Ethernet (Copper Cable)**: Sends electrical pulses; limited to ~100 meters due to signal degradation.
+  * **Fiber Optic Cable**: Sends light pulses through glass strands; ultra-fast and long-range (used in undersea global cables).
+  * **Wi-Fi**: Uses radio waves via wireless transmitters and receivers.
+
+---
+
+### **Layer 2: The Data Link Layer (Local Networks & MAC Addresses)**
+* **MAC Address**: A unique, permanent hardware identifier assigned to every network interface card on the planet.
+* **Frames**: Data packages at Layer 2 containing source and destination MAC addresses.
+* **Traffic Types**:
+  * **Unicast**: One-to-one communication.
+  * **Broadcast**: One-to-everyone on the local network (destination MAC: `FF:FF:FF:FF:FF:FF`).
+  * **Multicast**: One-to-many (group communication).
+* **Switches & MAC Tables**: Switches learn MAC addresses and map them to physical ports. If a switch doesn't know a destination MAC, it floods an *unknown unicast* out of all ports.
+* **VLANs (Virtual LANs)**: Logically segment a single switch into isolated networks to contain broadcast traffic and enhance security.
+* **Trunks**: Links connecting switches that carry traffic for multiple VLANs using VLAN tags.
+* **STP (Spanning Tree Protocol)**: Blocks redundant physical switch paths to prevent catastrophic **broadcast loops/storms**.
+* **LACP (Link Aggregation)**: Bundles multiple physical cables into a single logical link for higher bandwidth and failover redundancy without triggering STP blocks.
+
+---
+
+### **Layer 3: The Network Layer (Routing & Inter-Network Traffic)**
+* **IP Address & Subnet Mask**: Logical addresses that change per network. The subnet mask splits the IP into a **network portion** (street name) and **host portion** (house number).
+* **ARP (Address Resolution Protocol)**: Maps a known target IP address to its corresponding MAC address so local frames can be delivered.
+* **Routers & Default Gateways**: Routers read IP addresses and route packets between different networks using **routing tables**.
+* **Routing Types**:
+  * **Static Routing**: Paths manually defined by an administrator.
+  * **Dynamic Routing (OSPF, EIGRP, BGP)**: Routers communicate automatically to discover paths and reroute around network failures.
+* **DHCP**: Automatically assigns IP addresses, subnet masks, default gateways, and DNS servers to devices (via the 4-step DORA process).
+* **DNS**: Translates human-readable domain names (e.g., `youtube.com`) into numerical IP addresses.
+* **IPv4 vs. IPv6 & NAT/PAT**:
+  * Because IPv4 addresses are limited (~4.3 billion), networks use internal **private IP addresses**.
+  * **NAT (Network Address Translation)**: Swaps private IPs for a single router **public IP** to communicate over the internet.
+  * **PAT (Port Address Translation)**: Assigns unique port numbers to internal devices so return traffic reaches the correct machine.
+
+---
+
+### **Layer 4: The Transport Layer (Applications & Delivery)**
+* **Ports**: Numerical identifiers that direct traffic to specific applications running on a host (e.g., Port 80/443 for Web, Port 53 for DNS).
+* **Segments**: Layer 4 data wrappers containing source and destination port numbers.
+* **Transport Protocols**:
+  * **TCP (Transmission Control Protocol)**: Connection-oriented and reliable. Resends lost data packets (essential for web pages and file downloads).
+  * **UDP (User Datagram Protocol)**: Connectionless and fast. Drops missing packets without retransmission (ideal for real-time voice, video calls, and gaming).
+* **Network Security**:
+  * **ACLs (Access Control Lists)**: Basic rules that permit or deny packets based on IP addresses and ports.
+  * **Firewalls**: Advanced security appliances that inspect traffic state, track sessions, prevent intrusions, and enforce access policies.
+
+---
