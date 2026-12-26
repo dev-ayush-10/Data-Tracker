@@ -40,6 +40,39 @@
 // ─────────────────────────────────────────────────────────────
 // Tests — don't edit below
 // ─────────────────────────────────────────────────────────────
+
+// { name: 'docs', children: [{ name: 'a', size: 3 }, { name: 'b', size: 4 }] })
+
+// {
+//             name: 'src',
+//             children: [
+//                 { name: 'app.js', size: 20 },
+//                 { name: 'utils', children: [{ name: 'math.js', size: 10 }] },
+//             ],
+//         }
+
+// check('one level', totalSize({ name: 'docs', children: [{ name: 'a', size: 3 }, { name: 'b', size: 4 }] }), 7);
+// 
+
+function totalSize(data) {
+    function helper(data) {
+        let size = 0;              // 1. moved inside, so each call gets its own
+        if (data?.children?.length === 0 || !data.children) {
+            if (data.size) {
+                return data.size;
+            } else {
+                return 0;
+            }
+        }
+        for (let item of data.children) {
+            size += helper(item);
+        }
+        return size;
+    }
+    return helper(data);           // 2. use what helper gives back
+}
+
+
 function check(label, got, expected) {
     console.log(`${got === expected ? 'PASS' : 'FAIL'}  ${label}  -> got ${got}, expected ${expected}`);
 }

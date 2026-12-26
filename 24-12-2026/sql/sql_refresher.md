@@ -4,6 +4,8 @@
 - Uses the same tables as `23-12-2026/sql/sql_practice.js`, but the questions are different.
 - Every query was run on SQLite, and the results below are real. The SQL is also standard Postgres.
 
+**How to start any problem:** finish the sentence "I need one row per ___, from the tables ___, keeping only ___."
+
 **Order SQL runs in:** `FROM/JOIN` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` (window functions too) → `ORDER BY` → `LIMIT`
 
 ---
@@ -70,6 +72,13 @@ ORDER BY amount DESC
 LIMIT 3;
 ```
 
+**Step by step:**
+
+1. `FROM orders` starts with all 8 orders.
+2. `WHERE status = 'paid'` drops order 3 (failed), which leaves 7.
+3. `ORDER BY amount DESC` puts the biggest first: 1500, 1200, 800, 500, ...
+4. `LIMIT 3` keeps the first three.
+
 **Remember:** `WHERE` filters first, then `ORDER BY` sorts, then `LIMIT` cuts.
 
 | id | amount |
@@ -77,6 +86,8 @@ LIMIT 3;
 | 5 | 1500 |
 | 2 | 1200 |
 | 4 | 800 |
+
+**Common mistake:** Leaving out `ORDER BY`. `LIMIT 3` then gives you any 3 rows, not the biggest 3.
 
 ## 2. Customers with more than 1 paid order, with the count and total. Skip guests.
 
@@ -92,12 +103,22 @@ HAVING COUNT(*) > 1
 ORDER BY c.name;
 ```
 
+**Step by step:**
+
+1. The `JOIN` pairs each order with its customer. The guest order has no match, so it drops out. 7 rows are left.
+2. `WHERE` drops the failed order, which leaves 6.
+3. `GROUP BY` makes one pile per customer: Aman 3 rows, Bela 2, Chirag 1.
+4. `HAVING COUNT(*) > 1` drops Chirag's pile.
+5. `SELECT` prints one row per pile, with its count and sum.
+
 **Remember:** `WHERE` filters rows before grouping. `HAVING` filters groups after it.
 
 | name | paid_orders | total |
 |---|---|---|
 | Aman | 3 | 1400 |
 | Bela | 2 | 1400 |
+
+**Common mistake:** Writing `WHERE COUNT(*) > 1`. This is an error, because the piles don't exist yet when `WHERE` runs.
 
 ## 3. Total paid amount for every customer. Show 0 if they have none.
 
@@ -111,6 +132,14 @@ GROUP BY c.id, c.name
 ORDER BY c.name;
 ```
 
+**Step by step:**
+
+1. `LEFT JOIN` keeps every customer, even one with no matching order.
+2. The `ON` line says what counts as a match: same customer, and paid.
+3. Disha has no match, so she gets one row with NULL in every order column.
+4. `SUM` of only NULLs is NULL, not 0.
+5. `COALESCE(x, 0)` means "use x, but if it is NULL use 0", so Disha shows 0.
+
 **Remember:** Keep the status check in `ON`. In `WHERE` it would remove Disha, whose order columns are all NULL.
 
 | name | total |
@@ -119,6 +148,8 @@ ORDER BY c.name;
 | Bela | 1400 |
 | Chirag | 1500 |
 | Disha | 0 |
+
+**Common mistake:** Moving `o.status = 'paid'` into `WHERE`. Disha's status is NULL, which is not equal to `'paid'`, so she disappears.
 
 ## 4. Every employee with their manager's name. Keep people who have no manager.
 
@@ -130,6 +161,12 @@ FROM employees e
 LEFT JOIN employees m ON m.id = e.manager_id
 ORDER BY e.id;
 ```
+
+**Step by step:**
+
+1. Imagine two printed copies of the employees table. `e` is the person, `m` is where you look up the manager.
+2. For Ravi, `e.manager_id` is 1. Find the row in `m` with `id = 1`: that is Asha.
+3. Asha's `manager_id` is NULL, so nothing matches. `LEFT JOIN` keeps her and shows NULL as the manager.
 
 **Remember:** Use the same table twice with two names: `e` is the employee, `m` is the manager.
 
@@ -146,6 +183,8 @@ ORDER BY e.id;
 | Vikram | NULL |
 | Om | Ravi |
 
+**Common mistake:** Using a plain `JOIN`. Asha, Meera, Tara and Vikram have no manager, so they vanish and you get 6 rows instead of 10.
+
 ## 5. Departments with no employees
 
 **Pattern:** NOT EXISTS
@@ -158,11 +197,22 @@ WHERE NOT EXISTS (
 );
 ```
 
+**Step by step:**
+
+1. Take the departments one at a time.
+2. For each one, the inner query asks: is there any employee with this `department_id`?
+3. Engineering, Sales and HR: yes, so `NOT EXISTS` is false and they are dropped.
+4. Legal: no rows found, so `NOT EXISTS` is true and it stays.
+
+`SELECT 1` is just a placeholder. `EXISTS` only cares whether a row was found, not what is in it.
+
 **Remember:** Avoid `NOT IN` here: Vikram's `department_id` is NULL, and one NULL makes `NOT IN` return no rows at all.
 
 | name |
 |---|
 | Legal |
+
+**Common mistake:** `WHERE d.id NOT IN (SELECT department_id FROM employees)`. The list contains NULL, so SQL can't be sure that 4 is not in it, and you get no rows.
 
 ## 6. Salaries that more than one person earns
 
@@ -176,12 +226,21 @@ HAVING COUNT(*) > 1
 ORDER BY salary DESC;
 ```
 
+**Step by step:**
+
+1. `GROUP BY salary` makes one pile per different salary.
+2. `COUNT(*)` counts the people in each pile.
+3. 120000 has Asha and Karan, and 90000 has Ravi and Neha. Every other pile has 1 person.
+4. `HAVING COUNT(*) > 1` keeps only those two piles.
+
 **Remember:** Group by the value that should be unique, then keep groups bigger than 1. The same query finds duplicate emails.
 
 | salary | people |
 |---|---|
 | 120000 | 2 |
 | 90000 | 2 |
+
+**Common mistake:** Adding `name` to `SELECT`. A pile has several names, so Postgres gives an error. SQLite quietly picks one of them.
 
 ## 7. Paid and failed order counts for each customer, side by side. Skip guests and customers with no orders.
 
@@ -197,6 +256,13 @@ GROUP BY c.id, c.name
 ORDER BY c.name;
 ```
 
+**Step by step:**
+
+1. Join customers to orders. Aman gets 4 rows: paid, failed, paid, paid.
+2. The first `CASE` turns them into 1, 0, 1, 1. The sum is 3, his paid count.
+3. The second `CASE` turns them into 0, 1, 0, 0. The sum is 1, his failed count.
+4. `GROUP BY` does this separately for each customer.
+
 **Remember:** Each `CASE` turns a row into 1 or 0, so the `SUM` becomes a count. This turns rows into columns.
 
 | name | paid | failed |
@@ -204,6 +270,8 @@ ORDER BY c.name;
 | Aman | 3 | 1 |
 | Bela | 2 | 0 |
 | Chirag | 1 | 0 |
+
+**Common mistake:** Using `COUNT` instead of `SUM` with `ELSE 0`. `COUNT` counts every value that isn't NULL, and 0 isn't NULL, so Aman's paid count would be 4.
 
 ## 8. Employees who earn more than their department's average
 
@@ -222,6 +290,13 @@ WHERE e.salary > a.avg_salary
 ORDER BY e.id;
 ```
 
+**Step by step:**
+
+1. The CTE runs first and gives a small table of averages: Engineering 98000, Sales 75000, HR 50000.
+2. The `JOIN` puts the right average next to each employee, for example Ravi: 90000 and 98000.
+3. `WHERE` compares the two numbers on the same row. Ravi is below, so he is dropped.
+4. Tara earns exactly HR's average, so `>` drops her. Vikram has no department, so he never joins.
+
 **Remember:** Work out the averages first in a CTE (a named temporary result), then join each employee to theirs.
 
 | name | salary |
@@ -230,6 +305,8 @@ ORDER BY e.id;
 | Karan | 120000 |
 | Meera | 80000 |
 | Divya | 85000 |
+
+**Common mistake:** Writing `WHERE salary > AVG(salary)`. This is an error, because `WHERE` looks at one row and an average needs many.
 
 ## 9. Each customer's biggest paid order. Skip guests.
 
@@ -251,6 +328,14 @@ WHERE r.rn = 1
 ORDER BY c.name;
 ```
 
+**Step by step:**
+
+1. Inside the CTE, `WHERE` keeps paid orders that aren't from guests.
+2. `PARTITION BY customer_id` splits them by customer, and the numbering restarts for each one.
+3. `ORDER BY amount DESC` puts the biggest first, so it gets number 1. `id` breaks ties.
+4. Aman's orders become: order 4 (800) = 1, order 1 (500) = 2, order 7 (100) = 3.
+5. The outer query keeps `rn = 1` and joins `customers` to get the name.
+
 **Remember:** Number the rows inside each customer, then keep number 1. You need the CTE because `WHERE` can't use a window function directly.
 
 | name | order_id | amount |
@@ -258,6 +343,8 @@ ORDER BY c.name;
 | Aman | 4 | 800 |
 | Bela | 2 | 1200 |
 | Chirag | 5 | 1500 |
+
+**Common mistake:** Using `GROUP BY customer_id` with `MAX(amount)`. You get the biggest amount, but not reliably which order it came from. `ROW_NUMBER` keeps the whole row.
 
 ## 10. Running total of all paid orders, oldest first. Include guests.
 
@@ -271,6 +358,15 @@ WHERE status = 'paid'
 ORDER BY created_at, id;
 ```
 
+**Step by step:**
+
+1. `WHERE` keeps the 7 paid orders.
+2. For each row, the window adds up everything from the first order to this one.
+3. 500, then 500 + 1200 = 1700, then 1700 + 800 = 2500, and so on.
+4. Unlike `GROUP BY`, no rows are merged. You still see all 7 orders.
+
+The two `ORDER BY`s do different jobs. The one inside `OVER` decides how the sum grows, and the last one decides how the result is displayed.
+
 **Remember:** `ORDER BY` inside `OVER` makes the sum grow row by row. Adding `id` separates orders 4 and 5, which share a date.
 
 | id | created_at | amount | running_total |
@@ -282,3 +378,5 @@ ORDER BY created_at, id;
 | 6 | 2026-12-08 | 200 | 4200 |
 | 7 | 2026-12-09 | 100 | 4300 |
 | 8 | 2026-12-10 | 400 | 4700 |
+
+**Common mistake:** Leaving `id` out of the `OVER`. Orders 4 and 5 share a date, so they are added together and both show 4000.

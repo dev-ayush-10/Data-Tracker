@@ -14,19 +14,20 @@
 // check('only arrays', countArrays([[], [[]]]), 4);
 // 
 
-function countArrays(arr) {
+function countArrays(arr){
 
-    function helper(arr,t){
+    function helper(arr){
+        let c = 0;
         for(let item of arr){
             if(Array.isArray(item)){
-                t+=countArrays(item,t)
+                c+=helper(item)
             }
         }
-        return t+1;
+        return c+1;
     }
-    return helper(arr,0)
-
+    return helper(arr);
 }
+
 
 // Tests — don't edit below
 function check(label, got, expected) {
